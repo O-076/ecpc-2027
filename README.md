@@ -51,7 +51,9 @@ To add a problem, copy a line in `problems.js` and change it. Give it a new `id`
 
 ## Your progress
 
-Progress is saved in your browser, not in the repository. Each visitor has their own. Use the **Backup** page to move it to another device.
+Progress is saved in your browser, not in the repository. Each visitor has their own. Use the **Backup** page to move it to another device. Loading a backup or deleting progress can be undone from the same page.
+
+After the first visit the site also works offline, and it can be added to a phone's home screen. `site/sw.js` keeps the offline copy; it always tries the network first, so a new deploy shows up on the next visit.
 
 ## Where the data comes from
 
