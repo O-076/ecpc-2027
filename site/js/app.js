@@ -28,11 +28,14 @@ const core = (t, l) => PROBLEMS.filter(p => p.core && (!t || p.topic === t) && (
 const day = s => new Date(s + 'T00:00:00');
 const fmt = s => day(s).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
 
+const live = document.createElement('div');
+live.className = 'toast'; live.setAttribute('role', 'status'); live.hidden = true;
+document.body.append(live);
+let toastTimer;
 function toast(text) {
-  document.querySelectorAll('.toast').forEach(x => x.remove());
-  const el = document.createElement('div');
-  el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text;
-  document.body.append(el); setTimeout(() => el.remove(), 3500);
+  clearTimeout(toastTimer);
+  live.textContent = text; live.hidden = false;
+  toastTimer = setTimeout(() => { live.hidden = true; live.textContent = ''; }, 3500);
 }
 
 /* A row with a balloon to tick. Used for problems, past problems, mocks and lessons. */
@@ -101,7 +104,7 @@ const pages = {
       ${opt('set', 'Set', [['', 'Core and extra'], ['core', 'Core only'], ['extra', 'Extra only']])}
       ${opt('source', 'Source', [['', 'All sources'], ...sources.map(s => [s, s])])}
       ${opt('status', 'Status', [['', 'Any status'], ['todo', 'To do'], ['done', 'Solved'], ['redo', 'Redo list'], ['notes', 'With notes']])}</form>
-      <div class="count"><span id="count"></span><button class="btn alt" type="button" data-pick>Pick one for me</button><button class="mini" type="button" data-clear>Clear filters</button></div><ul class="list" id="results"></ul>`,
+      <div class="count"><span id="count" aria-live="polite"></span><button class="btn alt" type="button" data-pick>Pick one for me</button><button class="mini" type="button" data-clear>Clear filters</button></div><ul class="list" id="results"></ul>`,
       after() { filter(); }};
   },
   topics: function (id) {
@@ -138,7 +141,7 @@ const pages = {
       <section><h2>What it took in 2026</h2><p>Problems solved at each rank. More than 3,000 teams entered and about 150 reached the final.</p><div class="scroll"><table style="max-width:34rem"><thead><tr><th scope="col">Contest</th><th scope="col">Place</th><th scope="col">Solved</th></tr></thead><tbody>${RESULTS.map(r => `<tr>${r.map(x => `<td class="num">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
       ${['2026 Qualifier Day 1', '2026 Final'].map(c => `<section><h2>${c === '2026 Final' ? 'The 2026 final, problem by problem' : '2026 qualifier, day 1'}</h2><p>${c === '2026 Final' ? 'Each balloon has the color that problem had on the contest floor. ' : ''}Easiest first. Ratings and topics are from VoidHub.</p><ul class="list">${PAST.filter(p => p.contest === c).map(p => `<li class="row ${isDone(p) ? 'done' : ''}" data-id="${p.id}">${tick(p, p.balloon || '#1f9d55')}<div class="t">${ext(p.url, p.name)}<span>${esc(p.tags.join(', '))}</span></div><span></span><span class="rate num">${p.rating}</span>${acts(p)}</li>`).join('')}</ul></section>`).join('')}
       <section><h2>Full mocks</h2><p>One computer, three people, five hours. Afterwards, solve at least one more problem than you did in the contest.</p><div class="scroll"><table class="mock"><thead><tr><th scope="col">Done</th><th scope="col">Contest</th><th scope="col">When</th><th scope="col">Target</th><th scope="col">Solved</th><th scope="col">After</th></tr></thead><tbody>
-        ${MOCKS.map(m => { const s = state.mocks[m.id] || {}; return `<tr data-id="${m.id}"><td>${tick(m, '#1f9d55')}</td><td>${ext(m.url, m.name)}${m.problems ? `<br><span class="soft">${m.problems} problems</span>` : ''}</td><td>${esc(m.when)}</td><td>${esc(m.target)}</td>${['solved', 'after'].map(k => `<td><input class="inp" type="number" min="0" max="20" data-mock="${m.id}" data-k="${k}" value="${esc(s[k] == null ? '' : s[k])}" aria-label="${k === 'solved' ? 'Solved in the contest' : 'Solved afterwards'}: ${esc(m.name)}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div></section>`};
+        ${MOCKS.map(m => { const s = state.mocks[m.id] || {}; return `<tr data-id="${m.id}"><td>${tick(m, '#1f9d55')}</td><td>${ext(m.url, m.name)}${m.problems ? `<br><span class="soft">${m.problems} problems</span>` : ''}</td><td data-h="When">${esc(m.when)}</td><td data-h="Target">${esc(m.target)}</td>${['solved', 'after'].map(k => `<td data-h="${k === 'solved' ? 'Solved' : 'After'}"><input class="inp" type="number" min="0" max="20" data-mock="${m.id}" data-k="${k}" value="${esc(s[k] == null ? '' : s[k])}" aria-label="${k === 'solved' ? 'Solved in the contest' : 'Solved afterwards'}: ${esc(m.name)}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div></section>`};
   },
   training: function () {
     return {title: 'Training', html: `<h1>Training</h1><p>The community sheets, videos and books behind this plan. Use them for lessons and extra practice beside the Core problems.</p>
@@ -147,7 +150,7 @@ const pages = {
   backup: function () {
     return {title: 'Backup', html: `<h1>Backup</h1><p>Progress lives in this browser. Download a file to keep it safe, or to move it to another device.</p>
       <section><h2>Save a copy</h2><p>The file holds your solved problems, Redo list, notes and mock scores.</p><p style="margin-top:1rem"><button class="btn" type="button" data-export>Download backup</button></p></section>
-      <section><h2>Load a copy</h2><p>This replaces the progress in this browser with the file.</p><p style="margin-top:1rem"><label class="btn" tabindex="0">Choose a backup file<input type="file" accept="application/json,.json" id="import" hidden></label></p></section>
+      <section><h2>Load a copy</h2><p>This replaces the progress in this browser with the file.</p><p style="margin-top:1rem"><label class="btn" tabindex="0" role="button">Choose a backup file<input type="file" accept="application/json,.json" id="import" hidden></label></p></section>
       <section><h2>Start over</h2><p>This deletes all progress in this browser. Download a backup first.</p><p style="margin-top:1rem"><button class="btn alt" type="button" data-reset>Delete all progress</button></p></section>`};
   }
 };
@@ -212,7 +215,8 @@ document.addEventListener('click', e => {
     b.setAttribute('aria-expanded', !old);
     if (old) return old.remove();
     const box = document.createElement('div'); box.className = 'note';
-    box.innerHTML = `<textarea aria-label="Note" placeholder="What was the key idea?">${esc(state.notes[d.note] || '')}</textarea>`;
+    const what = r.querySelector('.t a, td a');
+    box.innerHTML = `<textarea aria-label="${esc('Note' + (what ? ': ' + what.textContent : ''))}" placeholder="What was the key idea?">${esc(state.notes[d.note] || '')}</textarea>`;
     r.append(box); const ta = box.firstChild; ta.focus();
     ta.addEventListener('input', () => { if (ta.value.trim()) state.notes[d.note] = ta.value; else delete state.notes[d.note]; b.classList.toggle('has', !!state.notes[d.note]); save(); });
   }
